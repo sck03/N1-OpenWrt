@@ -1,7 +1,18 @@
-name: Build ImmortalWrt-25.12 for armsr_armv8
+name: Build ImmortalWrt for armsr_armv8
 
 on:
   workflow_dispatch:
+    inputs:
+      firmware_branch:
+        description: ImmortalWrt 固件分支
+        required: true
+        default: openwrt-25.12
+        type: string
+      kernel_version:
+        description: ophub/flippy 内核版本，例如 6.12.y
+        required: true
+        default: 6.12.y
+        type: string
   schedule:
     - cron: "0 0 1,16 * *"
       timezone: "Asia/Shanghai"
@@ -12,8 +23,9 @@ permissions:
 env:
   DEBIAN_FRONTEND: noninteractive
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  REPO_BRANCH: openwrt-25.12
+  REPO_BRANCH: ${{ inputs.firmware_branch || 'openwrt-25.12' }}
   REPO_URL: https://github.com/immortalwrt/immortalwrt
+  KERNEL_VERSION: ${{ inputs.kernel_version || '6.12.y' }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -36,7 +48,9 @@ jobs:
         run: |
           git clone $REPO_URL -b $REPO_BRANCH --single-branch --depth=1 openwrt
           ln -sf /workdir/openwrt $GITHUB_WORKSPACE/openwrt
-          echo "FILE_DATE=$(date +"%Y%m%d")" >> $GITHUB_ENV
+          echo "BUILD_DATE=$(TZ=Asia/Shanghai date +"%Y-%m-%d")" >> $GITHUB_ENV
+          echo "BUILD_TIME=$(TZ=Asia/Shanghai date +"%Y-%m-%d %H:%M:%S +08:00")" >> $GITHUB_ENV
+          echo "BUILD_TAG=$(TZ=Asia/Shanghai date +"%Y%m%d-%H%M")-r$GITHUB_RUN_NUMBER" >> $GITHUB_ENV
 
       - name: Update & Install feeds
         working-directory: ./openwrt
@@ -72,14 +86,16 @@ jobs:
           openwrt_path: openwrt/bin/targets/armsr/armv8/*rootfs.tar.gz
           openwrt_board: s905d
           kernel_usage: flippy
-          openwrt_kernel: 6.12.y
+          openwrt_kernel: ${{ env.KERNEL_VERSION }}
           builder_name: sck03
           openwrt_files: armsr/armv8/N1/files
 
       - name: Upload N1 firmware to release
         run: |
-          tag="OpenWrt_${{ env.FILE_DATE }}"
-          gh release create "$tag" --repo "${{ github.repository }}" --title "$tag" --notes "$(printf '首次使用建议全新刷写\n* 基本信息\nIP: 192.168.2.2\n账户: root\n密码: 留空')" || gh release view "$tag" --repo "${{ github.repository }}" > /dev/null
+          tag="OpenWrt_${{ env.BUILD_TAG }}"
+          title="N1 OpenWrt $BUILD_DATE $BUILD_TIME"
+          notes="$(printf '首次使用建议全新刷写\n* 基本信息\nIP: 192.168.2.2\n账户: root\n密码: 留空\n* 编译信息\n编译时间(北京时间): %s\n固件分支: %s\n内核版本: %s' "$BUILD_TIME" "$REPO_BRANCH" "$KERNEL_VERSION")"
+          gh release create "$tag" --repo "${{ github.repository }}" --title "$title" --notes "$notes" || gh release view "$tag" --repo "${{ github.repository }}" > /dev/null
           gh release upload "$tag" "${{ env.PACKAGED_OUTPUTPATH }}"/*.img.gz --repo "${{ github.repository }}" --clobber
 
       - name: Delete old releases
