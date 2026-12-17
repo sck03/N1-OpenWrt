@@ -7,7 +7,7 @@
 - `luci-app-ddns`：动态 DNS 管理
 - `luci-app-acme`：ACME 证书申请与管理
 
-固件不内置 OpenClash，仅包含 Nikki 作为透明代理。dae、Passwall、Podman、Samba4 不包含在此固件配置中。默认账户为 root，初始密码为空；空密码存在明显安全风险，请仅在可信内网使用，并尽快设置密码。
+默认账户为 root，初始密码为空；空密码存在明显安全风险，请仅在可信内网使用，并尽快设置密码。
 
 # 致谢
 
