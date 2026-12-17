@@ -3,12 +3,11 @@
 本固件适配斐讯 N1 旁路由模式，基于 ImmortalWrt 25.12，追求轻量；不包含 PPPoE 拨号及 Wi-Fi 驱动/接入点功能。除默认 LuCI 皮肤外，固件内置：
 
 - [luci-app-amlogic](https://github.com/ophub/luci-app-amlogic)：系统更新、文件传输、CPU 调频等
-- [OpenClash](https://github.com/vernesong/OpenClash)：代理管理
 - [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)：基于 Mihomo 的透明代理
 - `luci-app-ddns`：动态 DNS 管理
 - `luci-app-acme`：ACME 证书申请与管理
 
-OpenClash 与 Nikki 都提供透明代理功能；虽然固件会同时内置两者，运行时建议只启用其中一个，避免代理规则、DNS 或防火墙配置互相冲突。dae、Passwall、Podman、Samba4 不包含在此固件配置中。
+固件不内置 OpenClash，仅包含 Nikki 作为透明代理。dae、Passwall、Podman、Samba4 不包含在此固件配置中。默认账户为 root，初始密码为空；空密码存在明显安全风险，请仅在可信内网使用，并尽快设置密码。
 
 # 致谢
 
