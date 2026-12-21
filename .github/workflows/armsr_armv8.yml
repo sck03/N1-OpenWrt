@@ -48,7 +48,6 @@ jobs:
         run: |
           git clone $REPO_URL -b $REPO_BRANCH --single-branch --depth=1 openwrt
           ln -sf /workdir/openwrt $GITHUB_WORKSPACE/openwrt
-          echo "BUILD_DATE=$(TZ=Asia/Shanghai date +"%Y-%m-%d")" >> $GITHUB_ENV
           echo "BUILD_TIME=$(TZ=Asia/Shanghai date +"%Y-%m-%d %H:%M:%S +08:00")" >> $GITHUB_ENV
           echo "BUILD_TAG=$(TZ=Asia/Shanghai date +"%Y%m%d-%H%M")-r$GITHUB_RUN_NUMBER" >> $GITHUB_ENV
 
@@ -57,13 +56,15 @@ jobs:
         run: |
           ./scripts/feeds update -a
           bash $GITHUB_WORKSPACE/armsr/armv8/diy/diy.sh
-          ./scripts/feeds update -a
+          ./scripts/feeds update nikki
+          ./scripts/feeds update -i luci
           ./scripts/feeds install -a
           # Fail early if a requested app is missing after feed installation.
           test -f package/feeds/nikki/nikki/Makefile
           test -f package/feeds/nikki/luci-app-nikki/Makefile
           test -f package/feeds/luci/luci-app-ddns/Makefile
           test -f package/feeds/luci/luci-app-acme/Makefile
+          test -f package/feeds/luci/luci-theme-argon/Makefile
 
       - name: Load N1 custom config
         run: |
@@ -73,6 +74,13 @@ jobs:
         working-directory: ./openwrt
         run: |
           make defconfig
+          grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
+          for package in luci-theme-bootstrap luci-app-argon-config luci-proto-ppp; do
+            if grep -Eq "^CONFIG_PACKAGE_${package}=[ym]$" .config; then
+              echo "::error::Excluded package $package is still selected."
+              exit 1
+            fi
+          done
           make download -j$(( $(nproc) * 2 ))
 
       - name: Compile rootfs
@@ -93,7 +101,7 @@ jobs:
       - name: Upload N1 firmware to release
         run: |
           tag="OpenWrt_${{ env.BUILD_TAG }}"
-          title="N1 OpenWrt $BUILD_DATE $BUILD_TIME"
+          title="N1 OpenWrt $BUILD_TIME"
           notes="$(printf '首次使用建议全新刷写\n* 基本信息\nIP: 192.168.2.2\n账户: root\n密码: 留空\n* 编译信息\n编译时间(北京时间): %s\n固件分支: %s\n内核版本: %s' "$BUILD_TIME" "$REPO_BRANCH" "$KERNEL_VERSION")"
           gh release create "$tag" --repo "${{ github.repository }}" --title "$title" --notes "$notes" || gh release view "$tag" --repo "${{ github.repository }}" > /dev/null
           gh release upload "$tag" "${{ env.PACKAGED_OUTPUTPATH }}"/*.img.gz --repo "${{ github.repository }}" --clobber

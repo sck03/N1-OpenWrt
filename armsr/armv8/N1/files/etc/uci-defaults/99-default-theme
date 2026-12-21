@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# Apply after package defaults so fresh N1 images always open with Argon.
+uci set luci.themes.Argon='/luci-static/argon' || exit 1
+uci set luci.main.mediaurlbase='/luci-static/argon' || exit 1
+uci commit luci

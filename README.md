@@ -1,6 +1,6 @@
 # 项目简介
 
-本固件适配斐讯 N1 旁路由模式，基于 ImmortalWrt 25.12，追求轻量；不包含 PPPoE 拨号及 Wi-Fi 驱动/接入点功能。除默认 LuCI 皮肤外，固件内置：
+本固件适配斐讯 N1 旁路由模式，基于 ImmortalWrt 25.12，追求轻量；不包含 PPPoE 拨号及 Wi-Fi 驱动/接入点功能。默认使用 [Argon](https://github.com/jerrykuku/luci-theme-argon) 官方主题（含主题设置），固件内置：
 
 - [luci-app-amlogic](https://github.com/ophub/luci-app-amlogic)：系统更新、文件传输、CPU 调频等
 - [Nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)：基于 Mihomo 的透明代理
